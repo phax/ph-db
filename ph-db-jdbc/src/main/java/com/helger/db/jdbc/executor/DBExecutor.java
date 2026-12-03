@@ -1065,6 +1065,46 @@ public class DBExecutor implements Serializable
                                                     @Nullable final IGeneratedKeysCallback aGeneratedKeysCB,
                                                     @Nullable final IExceptionCallback <? super Exception> aExtraExCB)
   {
+    return withPreparedStatementDo (sSQL,
+                                    aPSDP,
+                                    aPSCallback,
+                                    aUpdatedRowCountCB,
+                                    null,
+                                    aGeneratedKeysCB,
+                                    aExtraExCB);
+  }
+
+  /**
+   * Execute a prepared statement in a connection.
+   *
+   * @param sSQL
+   *        The SQL to execute. May not be <code>null</code>.
+   * @param aPSDP
+   *        The data provider for the prepared statement. May not be <code>null</code>.
+   * @param aPSCallback
+   *        The callback that executes the prepared statement. May not be <code>null</code>.
+   * @param aUpdatedRowCountCB
+   *        An optional callback to retrieve the updated row count. May be <code>null</code>.
+   * @param aGeneratedKeyColumnNames
+   *        The names of the columns that are returned as generated keys. If <code>null</code> or
+   *        empty, the driver decides which columns are returned (e.g. PostgreSQL returns all
+   *        columns and Oracle returns the ROWID). May be <code>null</code>.
+   * @param aGeneratedKeysCB
+   *        An optional callback to retrieve the generated keys. May be <code>null</code>.
+   * @param aExtraExCB
+   *        Per-call Exception callback. May be <code>null</code>.
+   * @return {@link ESuccess} and never <code>null</code>.
+   * @since 8.5.5
+   */
+  @NonNull
+  protected final ESuccess withPreparedStatementDo (@NonNull final String sSQL,
+                                                    @NonNull final IPreparedStatementDataProvider aPSDP,
+                                                    @NonNull final IWithPreparedStatementCallback aPSCallback,
+                                                    @Nullable final IUpdatedRowCountCallback aUpdatedRowCountCB,
+                                                    @Nullable final String [] aGeneratedKeyColumnNames,
+                                                    @Nullable final IGeneratedKeysCallback aGeneratedKeysCB,
+                                                    @Nullable final IExceptionCallback <? super Exception> aExtraExCB)
+  {
     final IWithConnectionCallback aWithConnectionCB = aConnection -> {
       final long nSQLStatementID = COUNTER_SQL_STATEMENT.incrementAndGet ();
       final String sWhat = "PreparedStatement [" +
@@ -1078,7 +1118,11 @@ public class DBExecutor implements Serializable
         debugLog ("Will execute " + sWhat);
 
       final IThrowingSpanConsumer <SQLException> aStatementRunner = aSpan -> {
-        try (final PreparedStatement aPS = aConnection.prepareStatement (sSQL, Statement.RETURN_GENERATED_KEYS))
+        final boolean bHasKeyColumnNames = aGeneratedKeyColumnNames != null && aGeneratedKeyColumnNames.length > 0;
+        try (final PreparedStatement aPS = bHasKeyColumnNames ? aConnection.prepareStatement (sSQL,
+                                                                                              aGeneratedKeyColumnNames)
+                                                              : aConnection.prepareStatement (sSQL,
+                                                                                              Statement.RETURN_GENERATED_KEYS))
         {
           // Handle by JDBC driver
           // Oracle counts incorrectly
@@ -1253,6 +1297,34 @@ public class DBExecutor implements Serializable
                                       @Nullable final IGeneratedKeysCallback aGeneratedKeysCB,
                                       @Nullable final IExceptionCallback <? super Exception> aExtraExCB)
   {
+    return insertOrUpdateOrDelete (sSQL, aPSDP, null, aGeneratedKeysCB, aExtraExCB);
+  }
+
+  /**
+   * Perform an INSERT or UPDATE statement.
+   *
+   * @param sSQL
+   *        SQL to execute.
+   * @param aPSDP
+   *        The prepared statement provider.
+   * @param aGeneratedKeyColumnNames
+   *        The names of the columns that are returned as generated keys. If <code>null</code> or
+   *        empty, the driver decides which columns are returned (e.g. PostgreSQL returns all
+   *        columns and Oracle returns the ROWID). May be <code>null</code>.
+   * @param aGeneratedKeysCB
+   *        An optional callback to retrieve eventually generated values. May be <code>null</code>.
+   * @param aExtraExCB
+   *        Per-call Exception callback. May be <code>null</code>.
+   * @return The number of modified/inserted rows or {@link IUpdatedRowCountCallback#NOT_INITIALIZED}
+   *         in case of an error.
+   * @since 8.5.5
+   */
+  public long insertOrUpdateOrDelete (@NonNull final String sSQL,
+                                      @NonNull final IPreparedStatementDataProvider aPSDP,
+                                      @Nullable final String [] aGeneratedKeyColumnNames,
+                                      @Nullable final IGeneratedKeysCallback aGeneratedKeysCB,
+                                      @Nullable final IExceptionCallback <? super Exception> aExtraExCB)
+  {
     // We need this wrapper because the anonymous inner class cannot change
     // variables in outer scope.
     final IUpdatedRowCountCallback aURCCB = new UpdatedRowCountCallback ();
@@ -1260,6 +1332,7 @@ public class DBExecutor implements Serializable
                                  aPSDP,
                                  (aPreparedStatement, aSpan) -> aPreparedStatement.execute (),
                                  aURCCB,
+                                 aGeneratedKeyColumnNames,
                                  aGeneratedKeysCB,
                                  aExtraExCB).isFailure ())
     {
@@ -1311,6 +1384,42 @@ public class DBExecutor implements Serializable
   {
     final GetSingleGeneratedKeyCallback aCB = new GetSingleGeneratedKeyCallback ();
     final long nUpdateCount = insertOrUpdateOrDelete (sSQL, aPSDP, aCB, aExtraExCB);
+    return new CountAndKey (nUpdateCount,
+                            nUpdateCount != IUpdatedRowCountCallback.NOT_INITIALIZED ? aCB.getGeneratedKey () : null);
+  }
+
+  /**
+   * Perform an INSERT statement and return the value of the provided generated key column. In
+   * contrast to {@link #insertOrUpdateAndGetGeneratedKey(String, IPreparedStatementDataProvider,
+   * IExceptionCallback)} this works independent of the database system, because the driver is asked
+   * for exactly this column.
+   *
+   * @param sSQL
+   *        SQL to execute. May not be <code>null</code>.
+   * @param aPSDP
+   *        The prepared statement provider. May not be <code>null</code>.
+   * @param sGeneratedKeyColumnName
+   *        The name of the generated key column (e.g. <code>id</code>). May neither be
+   *        <code>null</code> nor empty.
+   * @param aExtraExCB
+   *        Per-call Exception callback. May be <code>null</code>.
+   * @return The update count and the generated key. Never <code>null</code>.
+   * @since 8.5.5
+   */
+  @NonNull
+  public CountAndKey insertOrUpdateAndGetGeneratedKey (@NonNull final String sSQL,
+                                                       @NonNull final IPreparedStatementDataProvider aPSDP,
+                                                       @NonNull @Nonempty final String sGeneratedKeyColumnName,
+                                                       @Nullable final IExceptionCallback <? super Exception> aExtraExCB)
+  {
+    ValueEnforcer.notEmpty (sGeneratedKeyColumnName, "GeneratedKeyColumnName");
+
+    final GetSingleGeneratedKeyCallback aCB = new GetSingleGeneratedKeyCallback ();
+    final long nUpdateCount = insertOrUpdateOrDelete (sSQL,
+                                                      aPSDP,
+                                                      new String [] { sGeneratedKeyColumnName },
+                                                      aCB,
+                                                      aExtraExCB);
     return new CountAndKey (nUpdateCount,
                             nUpdateCount != IUpdatedRowCountCallback.NOT_INITIALIZED ? aCB.getGeneratedKey () : null);
   }

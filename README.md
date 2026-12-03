@@ -126,6 +126,12 @@ Prepared statements only carry the parameterized SQL text, but the SQL passed to
 
 # News and noteworthy
 
+v8.5.5 - work in progress
+* Added `DBExecutor.insertOrUpdateAndGetGeneratedKey (String, IPreparedStatementDataProvider, String, IExceptionCallback)` to retrieve the value of a named generated key column independent of the database system
+  Without column names the drivers decide which columns are returned: PostgreSQL returns all columns and Oracle returns the ROWID
+  Verified with PostgreSQL, MySQL, Oracle, SQL Server and DB2
+* Added the overloads `DBExecutor.insertOrUpdateOrDelete (String, IPreparedStatementDataProvider, String [], IGeneratedKeysCallback, IExceptionCallback)` and `DBExecutor.withPreparedStatementDo` with the names of the generated key columns
+
 v8.5.4 - 2026-11-27
 * Added the new class `DBTimestampUTC` to store an instant in a `TIMESTAMP` column (without time zone) as UTC, independent of the default time zone of the JVM and of daylight saving time changes
   `DBExecutor` binds it with `setTimestamp` and a UTC calendar, and additionally reads every `TIMESTAMP` column with a UTC calendar (`DBResultField.getUTCTimestamp ()`)
