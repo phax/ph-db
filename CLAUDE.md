@@ -60,3 +60,7 @@ ph-db-api          ← core abstractions, config interfaces, DB-specific helpers
 - JUnit 4 throughout
 - SPI tests (`SPITest`) in each module verify ServiceLoader registration
 - H2 used as in-memory test database
+
+## Runtime Version
+
+The library version is available at runtime via `com.helger.db.CDbVersion.BUILD_VERSION` (and `BUILD_TIMESTAMP`), read via `BuildVersionInfo` (ph-commons 12.9.2+) from `ph-db-api/src/main/resources/ph-db-version.properties`. That file is filtered by Maven (`${project.version}`, `${maven.build.timestamp}`); `ph-db-api/pom.xml` filters all `*.properties` resources, so do not add `.properties` files there containing `${...}` or `@...@` that must stay literal.
