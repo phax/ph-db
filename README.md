@@ -126,7 +126,7 @@ Prepared statements only carry the parameterized SQL text, but the SQL passed to
 
 # News and noteworthy
 
-v8.5.5 - work in progress
+v8.5.5 - 2026-12-18
 * Requires at least ph-commons 12.9.2
 * Added `DBExecutor.insertOrUpdateAndGetGeneratedKey (String, IPreparedStatementDataProvider, String, IExceptionCallback)` to retrieve the value of a named generated key column independent of the database system
   Without column names the drivers decide which columns are returned: PostgreSQL returns all columns and Oracle returns the ROWID
