@@ -126,6 +126,12 @@ Prepared statements only carry the parameterized SQL text, but the SQL passed to
 
 # News and noteworthy
 
+v8.5.6 - work in progress
+* Requires at least ph-commons 12.9.5
+* Added the interface `IDBTableColumn`, which adds the SQL column names to an `ITableColumn` of ph-commons
+* Added the class `DBTableColumnHelper` that turns the `IDBTableColumn`s of a domain object into the SQL clauses for sorting, paging and searching (`createColumnNameResolver`, `getOrderByAndPagingClause` with the default order of the columns, `getLobSortExpression`, `getLikePattern` and `createSearchCondition`), and the class `DBSearchCondition`.
+  They were moved from `SMPJDBCQueryHelper` of phoss SMP
+
 v8.5.5 - 2026-12-18
 * Requires at least ph-commons 12.9.2
 * Added `DBExecutor.insertOrUpdateAndGetGeneratedKey (String, IPreparedStatementDataProvider, String, IExceptionCallback)` to retrieve the value of a named generated key column independent of the database system
