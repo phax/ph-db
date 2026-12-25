@@ -94,6 +94,11 @@ public class JdbcConfigurationConfig implements IJdbcConfiguration
   @Deprecated (forRemoval = true, since = "8.3.0")
   public static final String SUFFIX_POOLING_REMOVE_ABANDONED_TIMEOUT_MILLIS = "pooling.remove-abandoned-timeout.millis";
 
+  /**
+   * @since 8.5.6
+   */
+  public static final String SUFFIX_POOLING_MAX_LIFETIME = "pooling.max-lifetime";
+
   public static final String SUFFIX_POOLING_TEST_ON_BORROW = "pooling.test-on-borrow";
 
   private static final Logger LOGGER = LoggerFactory.getLogger (JdbcConfigurationConfig.class);
@@ -522,6 +527,31 @@ public class JdbcConfigurationConfig implements IJdbcConfiguration
   public long getJdbcPoolingRemoveAbandonedTimeoutMillis ()
   {
     return getJdbcPoolingRemoveAbandonedTimeout ().toMillis ();
+  }
+
+  /**
+   * @return The configuration key for the maximum lifetime of a pooled connection. Never
+   *         <code>null</code>.
+   * @since 8.5.6
+   */
+  @NonNull
+  @Nonempty
+  public final String getConfigKeyJdbcPoolingMaxLifetime ()
+  {
+    return m_sConfigPrefix + SUFFIX_POOLING_MAX_LIFETIME;
+  }
+
+  @Override
+  @NonNull
+  public Duration getJdbcPoolingMaxLifetime ()
+  {
+    final String sKey = getConfigKeyJdbcPoolingMaxLifetime ();
+    final Duration aDuration = m_aConfig.getAsConfigDuration (sKey,
+                                                              sMsg -> LOGGER.warn ("Failed to parse configuration key '" +
+                                                                                   sKey +
+                                                                                   "' as duration: " +
+                                                                                   sMsg));
+    return aDuration != null ? aDuration : JdbcConfiguration.DEFAULT_POOLING_MAX_LIFETIME_DURATION;
   }
 
   @NonNull

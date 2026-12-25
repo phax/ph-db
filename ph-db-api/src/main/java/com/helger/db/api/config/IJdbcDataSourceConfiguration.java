@@ -140,6 +140,19 @@ public interface IJdbcDataSourceConfiguration
   }
 
   /**
+   * @return The maximum lifetime of a pooled connection. A connection older than that is closed
+   *         when it is borrowed, returned or checked by the idle connection evictor, but never
+   *         while it is in use. A value &le; 0 means no limit. Never <code>null</code>. The default
+   *         implementation returns {@link JdbcConfiguration#DEFAULT_POOLING_MAX_LIFETIME_DURATION}.
+   * @since 8.5.6
+   */
+  @NonNull
+  default Duration getJdbcPoolingMaxLifetime ()
+  {
+    return JdbcConfiguration.DEFAULT_POOLING_MAX_LIFETIME_DURATION;
+  }
+
+  /**
    * @return Whether or not the pool will validate objects before they are borrowed from the pool.
    * @since 8.2.1
    */

@@ -84,6 +84,7 @@ public final class FlywayMigrationRunnerTelemetryTest
                                   JdbcConfiguration.DEFAULT_POOLING_BETWEEN_EVICTION_RUNS_DURATION,
                                   JdbcConfiguration.DEFAULT_POOLING_MIN_EVICTABLE_IDLE_DURATION,
                                   JdbcConfiguration.DEFAULT_POOLING_REMOVE_ABANDONED_DURATION,
+                                  JdbcConfiguration.DEFAULT_POOLING_MAX_LIFETIME_DURATION,
                                   JdbcConfiguration.DEFAULT_JDBC_POOLING_TEST_ON_BORROW);
   }
 

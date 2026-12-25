@@ -106,6 +106,9 @@ public class DataSourceProviderFromJdbcConfiguration implements IHasDataSource, 
       m_aDS.setRemoveAbandonedOnBorrow (true);
       m_aDS.setRemoveAbandonedTimeout (aRemoveAbandonedTimeout);
     }
+    final Duration aMaxLifetime = aJdbcConfig.getJdbcPoolingMaxLifetime ();
+    if (!aMaxLifetime.isZero () && !aMaxLifetime.isNegative ())
+      m_aDS.setMaxConn (aMaxLifetime);
 
     LOGGER.info ("DataSource created with max " +
                  nMaxConnections +

@@ -176,6 +176,7 @@ public final class JdbcConfigurationConfigTest
                                                           Duration.ofMinutes (10),
                                                           Duration.ofHours (1),
                                                           Duration.ofMinutes (5),
+                                                          Duration.ofMinutes (3),
                                                           true);
     assertEquals (6, aCfg.getJdbcPoolingMinConnections ());
     assertEquals (16, aCfg.getJdbcPoolingMaxConnections ());
@@ -184,6 +185,7 @@ public final class JdbcConfigurationConfigTest
     assertEquals (Duration.ofMinutes (10), aCfg.getJdbcPoolingBetweenEvictionRuns ());
     assertEquals (Duration.ofHours (1), aCfg.getJdbcPoolingMinEvictableIdle ());
     assertEquals (Duration.ofMinutes (5), aCfg.getJdbcPoolingRemoveAbandonedTimeout ());
+    assertEquals (Duration.ofMinutes (3), aCfg.getJdbcPoolingMaxLifetime ());
     // Backward-compatible millis getters return the same value
     assertEquals (2_000L, aCfg.getJdbcExecutionTimeWarningMilliseconds ());
     assertEquals (15_000L, aCfg.getJdbcPoolingMaxWaitMillis ());
@@ -219,6 +221,34 @@ public final class JdbcConfigurationConfigTest
     assertEquals (Duration.ofMinutes (10), aCfg.getJdbcPoolingBetweenEvictionRuns ());
     assertEquals (Duration.ofHours (1), aCfg.getJdbcPoolingMinEvictableIdle ());
     assertEquals (Duration.ofMinutes (5), aCfg.getJdbcPoolingRemoveAbandonedTimeout ());
+    assertEquals (JdbcConfiguration.DEFAULT_POOLING_MAX_LIFETIME_DURATION, aCfg.getJdbcPoolingMaxLifetime ());
+  }
+
+  @Test
+  public void testJdbcConfigurationPojoConstructorWithoutMaxLifetime ()
+  {
+    @SuppressWarnings ("removal")
+    final JdbcConfiguration aCfg = new JdbcConfiguration (null,
+                                                          "org.h2.Driver",
+                                                          "jdbc:h2:mem:test",
+                                                          "sa",
+                                                          "",
+                                                          null,
+                                                          true,
+                                                          Duration.ofSeconds (2),
+                                                          false,
+                                                          false,
+                                                          false,
+                                                          6,
+                                                          16,
+                                                          Duration.ofSeconds (15),
+                                                          Duration.ofMinutes (10),
+                                                          Duration.ofHours (1),
+                                                          Duration.ofMinutes (5),
+                                                          true);
+    assertEquals (6, aCfg.getJdbcPoolingMinConnections ());
+    assertEquals (Duration.ofMinutes (5), aCfg.getJdbcPoolingRemoveAbandonedTimeout ());
+    assertEquals (JdbcConfiguration.DEFAULT_POOLING_MAX_LIFETIME_DURATION, aCfg.getJdbcPoolingMaxLifetime ());
   }
 
   @Test
@@ -244,6 +274,7 @@ public final class JdbcConfigurationConfigTest
                                                           true);
     assertEquals (JdbcConfiguration.DEFAULT_POOLING_MIN_CONNECTIONS, aCfg.getJdbcPoolingMinConnections ());
     assertEquals (16, aCfg.getJdbcPoolingMaxConnections ());
+    assertEquals (JdbcConfiguration.DEFAULT_POOLING_MAX_LIFETIME_DURATION, aCfg.getJdbcPoolingMaxLifetime ());
   }
 
   @Test
@@ -264,5 +295,22 @@ public final class JdbcConfigurationConfigTest
     final JdbcConfigurationConfig aCfg = _build (aMap);
     assertEquals (10, aCfg.getJdbcPoolingMinConnections ());
     assertEquals (20, aCfg.getJdbcPoolingMaxConnections ());
+  }
+
+  @Test
+  public void testPoolingMaxLifetime ()
+  {
+    JdbcConfigurationConfig aCfg = _build (new CommonsHashMap <> ());
+    assertEquals ("jdbc.pooling.max-lifetime", aCfg.getConfigKeyJdbcPoolingMaxLifetime ());
+    assertEquals (JdbcConfiguration.DEFAULT_POOLING_MAX_LIFETIME_DURATION, aCfg.getJdbcPoolingMaxLifetime ());
+
+    final ICommonsMap <String, String> aMap = new CommonsHashMap <> ();
+    aMap.put ("jdbc.pooling.max-lifetime", "2m 30s");
+    aCfg = _build (aMap);
+    assertEquals (Duration.ofSeconds (150), aCfg.getJdbcPoolingMaxLifetime ());
+
+    aMap.put ("jdbc.pooling.max-lifetime", "not-a-duration");
+    aCfg = _build (aMap);
+    assertEquals (JdbcConfiguration.DEFAULT_POOLING_MAX_LIFETIME_DURATION, aCfg.getJdbcPoolingMaxLifetime ());
   }
 }

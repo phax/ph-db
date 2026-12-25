@@ -57,6 +57,8 @@ public class JdbcConfiguration implements IJdbcConfiguration
   @Deprecated (forRemoval = true, since = "8.3.0")
   public static final long DEFAULT_POOLING_REMOVE_ABANDONED_TIMEOUT_MILLIS = 300_000L;
   public static final Duration DEFAULT_POOLING_REMOVE_ABANDONED_DURATION = Duration.ofMillis (DEFAULT_POOLING_REMOVE_ABANDONED_TIMEOUT_MILLIS);
+  /** By default there is no maximum lifetime of a pooled connection */
+  public static final Duration DEFAULT_POOLING_MAX_LIFETIME_DURATION = Duration.ZERO;
   public static final boolean DEFAULT_JDBC_POOLING_TEST_ON_BORROW = false;
 
   private final String m_sDatabaseType;
@@ -79,11 +81,12 @@ public class JdbcConfiguration implements IJdbcConfiguration
   private final Duration m_aPoolingBetweenEvictionRuns;
   private final Duration m_aPoolingMinEvictableIdle;
   private final Duration m_aPoolingRemoveAbandonedTimeout;
+  private final Duration m_aPoolingMaxLifetime;
   private final boolean m_bPoolingTestOnBorrow;
 
   /*
    * Constructor.
-   * @since 8.5.1
+   * @since 8.5.6
    */
   public JdbcConfiguration (@Nullable final String sDatabaseType,
                             @Nullable final String sJdbcDriver,
@@ -102,6 +105,7 @@ public class JdbcConfiguration implements IJdbcConfiguration
                             @NonNull final Duration aPoolingBetweenEvictionRuns,
                             @NonNull final Duration aPoolingMinEvictableIdle,
                             @NonNull final Duration aPoolingRemoveAbandonedTimeout,
+                            @NonNull final Duration aPoolingMaxLifetime,
                             final boolean bPoolingTestOnBorrow)
   {
     ValueEnforcer.notNull (aExecutionTimeWarning, "ExecutionTimeWarning");
@@ -109,6 +113,7 @@ public class JdbcConfiguration implements IJdbcConfiguration
     ValueEnforcer.notNull (aPoolingBetweenEvictionRuns, "PoolingBetweenEvictionRuns");
     ValueEnforcer.notNull (aPoolingMinEvictableIdle, "PoolingMinEvictableIdle");
     ValueEnforcer.notNull (aPoolingRemoveAbandonedTimeout, "PoolingRemoveAbandonedTimeout");
+    ValueEnforcer.notNull (aPoolingMaxLifetime, "PoolingMaxLifetime");
 
     m_sDatabaseType = sDatabaseType;
     m_sJdbcDriver = sJdbcDriver;
@@ -130,7 +135,55 @@ public class JdbcConfiguration implements IJdbcConfiguration
     m_aPoolingBetweenEvictionRuns = aPoolingBetweenEvictionRuns;
     m_aPoolingMinEvictableIdle = aPoolingMinEvictableIdle;
     m_aPoolingRemoveAbandonedTimeout = aPoolingRemoveAbandonedTimeout;
+    m_aPoolingMaxLifetime = aPoolingMaxLifetime;
     m_bPoolingTestOnBorrow = bPoolingTestOnBorrow;
+  }
+
+  /*
+   * Constructor without a maximum lifetime of pooled connections.
+   * @since 8.5.1
+   * @deprecated Since 8.5.6; use the constructor with the maximum lifetime of pooled connections
+   *             instead.
+   */
+  @Deprecated (forRemoval = true, since = "8.5.6")
+  public JdbcConfiguration (@Nullable final String sDatabaseType,
+                            @Nullable final String sJdbcDriver,
+                            @Nullable final String sJdbcUrl,
+                            @Nullable final String sJdbcUser,
+                            @Nullable final String sJdbcPassword,
+                            @Nullable final String sJdbcSchema,
+                            final boolean bExecutionTimeWarningEnabled,
+                            @NonNull final Duration aExecutionTimeWarning,
+                            final boolean bDebugConnections,
+                            final boolean bDebugTransactions,
+                            final boolean bDebugSQL,
+                            final int nPoolingMinConnections,
+                            final int nPoolingMaxConnections,
+                            @NonNull final Duration aPoolingMaxWait,
+                            @NonNull final Duration aPoolingBetweenEvictionRuns,
+                            @NonNull final Duration aPoolingMinEvictableIdle,
+                            @NonNull final Duration aPoolingRemoveAbandonedTimeout,
+                            final boolean bPoolingTestOnBorrow)
+  {
+    this (sDatabaseType,
+          sJdbcDriver,
+          sJdbcUrl,
+          sJdbcUser,
+          sJdbcPassword,
+          sJdbcSchema,
+          bExecutionTimeWarningEnabled,
+          aExecutionTimeWarning,
+          bDebugConnections,
+          bDebugTransactions,
+          bDebugSQL,
+          nPoolingMinConnections,
+          nPoolingMaxConnections,
+          aPoolingMaxWait,
+          aPoolingBetweenEvictionRuns,
+          aPoolingMinEvictableIdle,
+          aPoolingRemoveAbandonedTimeout,
+          DEFAULT_POOLING_MAX_LIFETIME_DURATION,
+          bPoolingTestOnBorrow);
   }
 
   /*
@@ -175,6 +228,7 @@ public class JdbcConfiguration implements IJdbcConfiguration
           aPoolingBetweenEvictionRuns,
           aPoolingMinEvictableIdle,
           aPoolingRemoveAbandonedTimeout,
+          DEFAULT_POOLING_MAX_LIFETIME_DURATION,
           bPoolingTestOnBorrow);
   }
 
@@ -218,6 +272,7 @@ public class JdbcConfiguration implements IJdbcConfiguration
           Duration.ofMillis (nPoolingBetweenEvictionRunsMillis),
           Duration.ofMillis (nPoolingMinEvictableIdleMillis),
           Duration.ofMillis (nPoolingRemoveAbandonedTimeoutMillis),
+          DEFAULT_POOLING_MAX_LIFETIME_DURATION,
           bPoolingTestOnBorrow);
   }
 
@@ -319,6 +374,13 @@ public class JdbcConfiguration implements IJdbcConfiguration
     return m_aPoolingRemoveAbandonedTimeout;
   }
 
+  @Override
+  @NonNull
+  public Duration getJdbcPoolingMaxLifetime ()
+  {
+    return m_aPoolingMaxLifetime;
+  }
+
   public boolean isJdbcPoolingTestOnBorrow ()
   {
     return m_bPoolingTestOnBorrow;
@@ -344,6 +406,7 @@ public class JdbcConfiguration implements IJdbcConfiguration
                                        .append ("PoolingBetweenEvictionRuns", m_aPoolingBetweenEvictionRuns)
                                        .append ("PoolingMinEvictableIdle", m_aPoolingMinEvictableIdle)
                                        .append ("PoolingRemoveAbandonedTimeout", m_aPoolingRemoveAbandonedTimeout)
+                                       .append ("PoolingMaxLifetime", m_aPoolingMaxLifetime)
                                        .append ("PoolingTestOnBorrow", m_bPoolingTestOnBorrow)
                                        .getToString ();
   }

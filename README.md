@@ -131,6 +131,11 @@ v8.5.6 - work in progress
 * Added the interface `IDBTableColumn`, which adds the SQL column names to an `ITableColumn` of ph-commons
 * Added the class `DBTableColumnHelper` that turns the `IDBTableColumn`s of a domain object into the SQL clauses for sorting, paging and searching (`createColumnNameResolver`, `getOrderByAndPagingClause` with the default order of the columns, `getLobSortExpression`, `getLikePattern` and `createSearchCondition`), and the class `DBSearchCondition`.
   They were moved from `SMPJDBCQueryHelper` of phoss SMP
+* Added the configuration key `pooling.max-lifetime` (e.g. `jdbc.pooling.max-lifetime`) for the maximum lifetime of a pooled JDBC connection, accessible via `IJdbcDataSourceConfiguration.getJdbcPoolingMaxLifetime()`.
+  A connection older than that is closed when it is borrowed, returned or checked by the evictor, but never while it is in use.
+  The default `0` means no limit, as before.
+  See [#5](https://github.com/phax/ph-db/issues/5)
+* Deprecated the `JdbcConfiguration` constructor without the maximum lifetime of pooled connections
 
 v8.5.5 - 2026-12-18
 * Requires at least ph-commons 12.9.2
