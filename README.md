@@ -135,7 +135,8 @@ v8.5.6 - work in progress
   A connection older than that is closed when it is borrowed, returned or checked by the evictor, but never while it is in use.
   The default `0` means no limit, as before.
   See [#5](https://github.com/phax/ph-db/issues/5)
-* Deprecated the `JdbcConfiguration` constructor without the maximum lifetime of pooled connections
+* Added `JdbcConfiguration.builder()` and `JdbcConfiguration.builder(IJdbcConfiguration)` to create `JdbcConfiguration` objects.
+  All public `JdbcConfiguration` constructors are deprecated in favour of the builder
 
 v8.5.5 - 2026-12-18
 * Requires at least ph-commons 12.9.2

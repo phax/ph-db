@@ -22,7 +22,9 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.CheckForSigned;
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.base.CGlobal;
+import com.helger.base.builder.IBuilder;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.base.tostring.ToStringGenerator;
 
@@ -85,28 +87,28 @@ public class JdbcConfiguration implements IJdbcConfiguration
   private final boolean m_bPoolingTestOnBorrow;
 
   /*
-   * Constructor.
+   * Constructor. Only to be used by the builder.
    * @since 8.5.6
    */
-  public JdbcConfiguration (@Nullable final String sDatabaseType,
-                            @Nullable final String sJdbcDriver,
-                            @Nullable final String sJdbcUrl,
-                            @Nullable final String sJdbcUser,
-                            @Nullable final String sJdbcPassword,
-                            @Nullable final String sJdbcSchema,
-                            final boolean bExecutionTimeWarningEnabled,
-                            @NonNull final Duration aExecutionTimeWarning,
-                            final boolean bDebugConnections,
-                            final boolean bDebugTransactions,
-                            final boolean bDebugSQL,
-                            final int nPoolingMinConnections,
-                            final int nPoolingMaxConnections,
-                            @NonNull final Duration aPoolingMaxWait,
-                            @NonNull final Duration aPoolingBetweenEvictionRuns,
-                            @NonNull final Duration aPoolingMinEvictableIdle,
-                            @NonNull final Duration aPoolingRemoveAbandonedTimeout,
-                            @NonNull final Duration aPoolingMaxLifetime,
-                            final boolean bPoolingTestOnBorrow)
+  private JdbcConfiguration (@Nullable final String sDatabaseType,
+                             @Nullable final String sJdbcDriver,
+                             @Nullable final String sJdbcUrl,
+                             @Nullable final String sJdbcUser,
+                             @Nullable final String sJdbcPassword,
+                             @Nullable final String sJdbcSchema,
+                             final boolean bExecutionTimeWarningEnabled,
+                             @NonNull final Duration aExecutionTimeWarning,
+                             final boolean bDebugConnections,
+                             final boolean bDebugTransactions,
+                             final boolean bDebugSQL,
+                             final int nPoolingMinConnections,
+                             final int nPoolingMaxConnections,
+                             @NonNull final Duration aPoolingMaxWait,
+                             @NonNull final Duration aPoolingBetweenEvictionRuns,
+                             @NonNull final Duration aPoolingMinEvictableIdle,
+                             @NonNull final Duration aPoolingRemoveAbandonedTimeout,
+                             @NonNull final Duration aPoolingMaxLifetime,
+                             final boolean bPoolingTestOnBorrow)
   {
     ValueEnforcer.notNull (aExecutionTimeWarning, "ExecutionTimeWarning");
     ValueEnforcer.notNull (aPoolingMaxWait, "PoolingMaxWait");
@@ -142,8 +144,7 @@ public class JdbcConfiguration implements IJdbcConfiguration
   /*
    * Constructor without a maximum lifetime of pooled connections.
    * @since 8.5.1
-   * @deprecated Since 8.5.6; use the constructor with the maximum lifetime of pooled connections
-   *             instead.
+   * @deprecated Since 8.5.6; use {@link #builder()} instead.
    */
   @Deprecated (forRemoval = true, since = "8.5.6")
   public JdbcConfiguration (@Nullable final String sDatabaseType,
@@ -189,8 +190,7 @@ public class JdbcConfiguration implements IJdbcConfiguration
   /*
    * Constructor using the default minimum number of pooled connections.
    * @since 8.3.0
-   * @deprecated Since 8.5.1; use the constructor with the minimum number of pooled connections
-   *             instead.
+   * @deprecated Since 8.5.1; use {@link #builder()} instead.
    */
   @Deprecated (forRemoval = true, since = "8.5.1")
   public JdbcConfiguration (@Nullable final String sDatabaseType,
@@ -234,7 +234,7 @@ public class JdbcConfiguration implements IJdbcConfiguration
 
   /*
    * Constructor taking durations as raw milliseconds.
-   * @deprecated Since 8.3.0; use the {@link Duration}-based constructor instead.
+   * @deprecated Since 8.3.0; use {@link #builder()} instead.
    */
   @Deprecated (forRemoval = true, since = "8.3.0")
   public JdbcConfiguration (@Nullable final String sDatabaseType,
@@ -409,5 +409,360 @@ public class JdbcConfiguration implements IJdbcConfiguration
                                        .append ("PoolingMaxLifetime", m_aPoolingMaxLifetime)
                                        .append ("PoolingTestOnBorrow", m_bPoolingTestOnBorrow)
                                        .getToString ();
+  }
+
+  /**
+   * @return A new {@link JdbcConfigurationBuilder} with the default values. Never
+   *         <code>null</code>.
+   * @since 8.5.6
+   */
+  @NonNull
+  public static JdbcConfigurationBuilder builder ()
+  {
+    return new JdbcConfigurationBuilder ();
+  }
+
+  /**
+   * Create a new builder
+   *
+   * @param aBase
+   *        The base object to take over the values from. May not be <code>null</code>.
+   * @return A new {@link JdbcConfigurationBuilder} that contains the values of the existing object.
+   *         Never <code>null</code>.
+   * @since 8.5.6
+   */
+  @NonNull
+  public static JdbcConfigurationBuilder builder (@NonNull final IJdbcConfiguration aBase)
+  {
+    return new JdbcConfigurationBuilder (aBase);
+  }
+
+  /**
+   * Builder class for {@link JdbcConfiguration} objects.
+   *
+   * @author Philip Helger
+   * @since 8.5.6
+   */
+  @NotThreadSafe
+  public static class JdbcConfigurationBuilder implements IBuilder <JdbcConfiguration>
+  {
+    private String m_sDatabaseType;
+    private String m_sJdbcDriver;
+    private String m_sJdbcUrl;
+    private String m_sJdbcUser;
+    private String m_sJdbcPassword;
+    private String m_sJdbcSchema;
+    private boolean m_bExecutionTimeWarningEnabled = DEFAULT_EXECUTION_TIME_WARNING_ENABLED;
+    private Duration m_aExecutionTimeWarning = DEFAULT_EXECUTION_TIME_WARNING_DURATION;
+    private boolean m_bDebugConnections = DEFAULT_DEBUG_CONNECTIONS;
+    private boolean m_bDebugTransactions = DEFAULT_DEBUG_TRANSACTIONS;
+    private boolean m_bDebugSQL = DEFAULT_DEBUG_SQL_STATEMENTS;
+    private int m_nPoolingMinConnections = DEFAULT_POOLING_MIN_CONNECTIONS;
+    private int m_nPoolingMaxConnections = DEFAULT_POOLING_MAX_CONNECTIONS;
+    private Duration m_aPoolingMaxWait = DEFAULT_POOLING_MAX_WAIT_DURATION;
+    private Duration m_aPoolingBetweenEvictionRuns = DEFAULT_POOLING_BETWEEN_EVICTION_RUNS_DURATION;
+    private Duration m_aPoolingMinEvictableIdle = DEFAULT_POOLING_MIN_EVICTABLE_IDLE_DURATION;
+    private Duration m_aPoolingRemoveAbandonedTimeout = DEFAULT_POOLING_REMOVE_ABANDONED_DURATION;
+    private Duration m_aPoolingMaxLifetime = DEFAULT_POOLING_MAX_LIFETIME_DURATION;
+    private boolean m_bPoolingTestOnBorrow = DEFAULT_JDBC_POOLING_TEST_ON_BORROW;
+
+    public JdbcConfigurationBuilder ()
+    {}
+
+    public JdbcConfigurationBuilder (@NonNull final IJdbcConfiguration aBase)
+    {
+      ValueEnforcer.notNull (aBase, "Base");
+      databaseType (aBase.getJdbcDatabaseType ()).jdbcDriver (aBase.getJdbcDriver ())
+                                                 .jdbcUrl (aBase.getJdbcUrl ())
+                                                 .jdbcUser (aBase.getJdbcUser ())
+                                                 .jdbcPassword (aBase.getJdbcPassword ())
+                                                 .jdbcSchema (aBase.getJdbcSchema ())
+                                                 .executionTimeWarningEnabled (aBase.isJdbcExecutionTimeWarningEnabled ())
+                                                 .executionTimeWarning (aBase.getJdbcExecutionTimeWarning ())
+                                                 .debugConnections (aBase.isJdbcDebugConnections ())
+                                                 .debugTransactions (aBase.isJdbcDebugTransactions ())
+                                                 .debugSql (aBase.isJdbcDebugSQL ())
+                                                 .poolingMinConnections (aBase.getJdbcPoolingMinConnections ())
+                                                 .poolingMaxConnections (aBase.getJdbcPoolingMaxConnections ())
+                                                 .poolingMaxWait (aBase.getJdbcPoolingMaxWait ())
+                                                 .poolingBetweenEvictionRuns (aBase.getJdbcPoolingBetweenEvictionRuns ())
+                                                 .poolingMinEvictableIdle (aBase.getJdbcPoolingMinEvictableIdle ())
+                                                 .poolingRemoveAbandonedTimeout (aBase.getJdbcPoolingRemoveAbandonedTimeout ())
+                                                 .poolingMaxLifetime (aBase.getJdbcPoolingMaxLifetime ())
+                                                 .poolingTestOnBorrow (aBase.isJdbcPoolingTestOnBorrow ());
+    }
+
+    @Nullable
+    public final String databaseType ()
+    {
+      return m_sDatabaseType;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder databaseType (@Nullable final String s)
+    {
+      m_sDatabaseType = s;
+      return this;
+    }
+
+    @Nullable
+    public final String jdbcDriver ()
+    {
+      return m_sJdbcDriver;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder jdbcDriver (@Nullable final String s)
+    {
+      m_sJdbcDriver = s;
+      return this;
+    }
+
+    @Nullable
+    public final String jdbcUrl ()
+    {
+      return m_sJdbcUrl;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder jdbcUrl (@Nullable final String s)
+    {
+      m_sJdbcUrl = s;
+      return this;
+    }
+
+    @Nullable
+    public final String jdbcUser ()
+    {
+      return m_sJdbcUser;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder jdbcUser (@Nullable final String s)
+    {
+      m_sJdbcUser = s;
+      return this;
+    }
+
+    @Nullable
+    public final String jdbcPassword ()
+    {
+      return m_sJdbcPassword;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder jdbcPassword (@Nullable final String s)
+    {
+      m_sJdbcPassword = s;
+      return this;
+    }
+
+    @Nullable
+    public final String jdbcSchema ()
+    {
+      return m_sJdbcSchema;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder jdbcSchema (@Nullable final String s)
+    {
+      m_sJdbcSchema = s;
+      return this;
+    }
+
+    public final boolean executionTimeWarningEnabled ()
+    {
+      return m_bExecutionTimeWarningEnabled;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder executionTimeWarningEnabled (final boolean b)
+    {
+      m_bExecutionTimeWarningEnabled = b;
+      return this;
+    }
+
+    @NonNull
+    public final Duration executionTimeWarning ()
+    {
+      return m_aExecutionTimeWarning;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder executionTimeWarning (@NonNull final Duration a)
+    {
+      ValueEnforcer.notNull (a, "ExecutionTimeWarning");
+      m_aExecutionTimeWarning = a;
+      return this;
+    }
+
+    public final boolean debugConnections ()
+    {
+      return m_bDebugConnections;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder debugConnections (final boolean b)
+    {
+      m_bDebugConnections = b;
+      return this;
+    }
+
+    public final boolean debugTransactions ()
+    {
+      return m_bDebugTransactions;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder debugTransactions (final boolean b)
+    {
+      m_bDebugTransactions = b;
+      return this;
+    }
+
+    public final boolean debugSql ()
+    {
+      return m_bDebugSQL;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder debugSql (final boolean b)
+    {
+      m_bDebugSQL = b;
+      return this;
+    }
+
+    @CheckForSigned
+    public final int poolingMinConnections ()
+    {
+      return m_nPoolingMinConnections;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder poolingMinConnections (final int n)
+    {
+      m_nPoolingMinConnections = n;
+      return this;
+    }
+
+    @CheckForSigned
+    public final int poolingMaxConnections ()
+    {
+      return m_nPoolingMaxConnections;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder poolingMaxConnections (final int n)
+    {
+      m_nPoolingMaxConnections = n;
+      return this;
+    }
+
+    @NonNull
+    public final Duration poolingMaxWait ()
+    {
+      return m_aPoolingMaxWait;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder poolingMaxWait (@NonNull final Duration a)
+    {
+      ValueEnforcer.notNull (a, "PoolingMaxWait");
+      m_aPoolingMaxWait = a;
+      return this;
+    }
+
+    @NonNull
+    public final Duration poolingBetweenEvictionRuns ()
+    {
+      return m_aPoolingBetweenEvictionRuns;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder poolingBetweenEvictionRuns (@NonNull final Duration a)
+    {
+      ValueEnforcer.notNull (a, "PoolingBetweenEvictionRuns");
+      m_aPoolingBetweenEvictionRuns = a;
+      return this;
+    }
+
+    @NonNull
+    public final Duration poolingMinEvictableIdle ()
+    {
+      return m_aPoolingMinEvictableIdle;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder poolingMinEvictableIdle (@NonNull final Duration a)
+    {
+      ValueEnforcer.notNull (a, "PoolingMinEvictableIdle");
+      m_aPoolingMinEvictableIdle = a;
+      return this;
+    }
+
+    @NonNull
+    public final Duration poolingRemoveAbandonedTimeout ()
+    {
+      return m_aPoolingRemoveAbandonedTimeout;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder poolingRemoveAbandonedTimeout (@NonNull final Duration a)
+    {
+      ValueEnforcer.notNull (a, "PoolingRemoveAbandonedTimeout");
+      m_aPoolingRemoveAbandonedTimeout = a;
+      return this;
+    }
+
+    @NonNull
+    public final Duration poolingMaxLifetime ()
+    {
+      return m_aPoolingMaxLifetime;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder poolingMaxLifetime (@NonNull final Duration a)
+    {
+      ValueEnforcer.notNull (a, "PoolingMaxLifetime");
+      m_aPoolingMaxLifetime = a;
+      return this;
+    }
+
+    public final boolean poolingTestOnBorrow ()
+    {
+      return m_bPoolingTestOnBorrow;
+    }
+
+    @NonNull
+    public JdbcConfigurationBuilder poolingTestOnBorrow (final boolean b)
+    {
+      m_bPoolingTestOnBorrow = b;
+      return this;
+    }
+
+    @NonNull
+    public JdbcConfiguration build ()
+    {
+      // Everything is optional - nothing to check
+      return new JdbcConfiguration (m_sDatabaseType,
+                                    m_sJdbcDriver,
+                                    m_sJdbcUrl,
+                                    m_sJdbcUser,
+                                    m_sJdbcPassword,
+                                    m_sJdbcSchema,
+                                    m_bExecutionTimeWarningEnabled,
+                                    m_aExecutionTimeWarning,
+                                    m_bDebugConnections,
+                                    m_bDebugTransactions,
+                                    m_bDebugSQL,
+                                    m_nPoolingMinConnections,
+                                    m_nPoolingMaxConnections,
+                                    m_aPoolingMaxWait,
+                                    m_aPoolingBetweenEvictionRuns,
+                                    m_aPoolingMinEvictableIdle,
+                                    m_aPoolingRemoveAbandonedTimeout,
+                                    m_aPoolingMaxLifetime,
+                                    m_bPoolingTestOnBorrow);
+    }
   }
 }

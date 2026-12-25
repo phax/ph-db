@@ -67,25 +67,13 @@ public final class FlywayMigrationRunnerTelemetryTest
   @NonNull
   private static IJdbcConfiguration _createJdbcConfig ()
   {
-    return new JdbcConfiguration (EDatabaseSystemType.H2.getID (),
-                                  "org.h2.Driver",
-                                  JDBC_URL,
-                                  "sa",
-                                  "",
-                                  null,
-                                  JdbcConfiguration.DEFAULT_EXECUTION_TIME_WARNING_ENABLED,
-                                  JdbcConfiguration.DEFAULT_EXECUTION_TIME_WARNING_DURATION,
-                                  JdbcConfiguration.DEFAULT_DEBUG_CONNECTIONS,
-                                  JdbcConfiguration.DEFAULT_DEBUG_TRANSACTIONS,
-                                  JdbcConfiguration.DEFAULT_DEBUG_SQL_STATEMENTS,
-                                  JdbcConfiguration.DEFAULT_POOLING_MIN_CONNECTIONS,
-                                  JdbcConfiguration.DEFAULT_POOLING_MAX_CONNECTIONS,
-                                  JdbcConfiguration.DEFAULT_POOLING_MAX_WAIT_DURATION,
-                                  JdbcConfiguration.DEFAULT_POOLING_BETWEEN_EVICTION_RUNS_DURATION,
-                                  JdbcConfiguration.DEFAULT_POOLING_MIN_EVICTABLE_IDLE_DURATION,
-                                  JdbcConfiguration.DEFAULT_POOLING_REMOVE_ABANDONED_DURATION,
-                                  JdbcConfiguration.DEFAULT_POOLING_MAX_LIFETIME_DURATION,
-                                  JdbcConfiguration.DEFAULT_JDBC_POOLING_TEST_ON_BORROW);
+    return JdbcConfiguration.builder ()
+                            .databaseType (EDatabaseSystemType.H2.getID ())
+                            .jdbcDriver ("org.h2.Driver")
+                            .jdbcUrl (JDBC_URL)
+                            .jdbcUser ("sa")
+                            .jdbcPassword ("")
+                            .build ();
   }
 
   @Test

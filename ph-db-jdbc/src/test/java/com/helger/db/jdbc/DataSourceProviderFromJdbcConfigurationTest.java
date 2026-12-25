@@ -36,25 +36,15 @@ public final class DataSourceProviderFromJdbcConfigurationTest
                                                   final int nConfiguredMax,
                                                   final Duration aMaxLifetime)
   {
-    return new JdbcConfiguration (null,
-                                  "org.h2.Driver",
-                                  "jdbc:h2:mem:dsprovider-test",
-                                  "sa",
-                                  "",
-                                  null,
-                                  JdbcConfiguration.DEFAULT_EXECUTION_TIME_WARNING_ENABLED,
-                                  JdbcConfiguration.DEFAULT_EXECUTION_TIME_WARNING_DURATION,
-                                  JdbcConfiguration.DEFAULT_DEBUG_CONNECTIONS,
-                                  JdbcConfiguration.DEFAULT_DEBUG_TRANSACTIONS,
-                                  JdbcConfiguration.DEFAULT_DEBUG_SQL_STATEMENTS,
-                                  nConfiguredMin,
-                                  nConfiguredMax,
-                                  JdbcConfiguration.DEFAULT_POOLING_MAX_WAIT_DURATION,
-                                  JdbcConfiguration.DEFAULT_POOLING_BETWEEN_EVICTION_RUNS_DURATION,
-                                  JdbcConfiguration.DEFAULT_POOLING_MIN_EVICTABLE_IDLE_DURATION,
-                                  JdbcConfiguration.DEFAULT_POOLING_REMOVE_ABANDONED_DURATION,
-                                  aMaxLifetime,
-                                  JdbcConfiguration.DEFAULT_JDBC_POOLING_TEST_ON_BORROW);
+    return JdbcConfiguration.builder ()
+                            .jdbcDriver ("org.h2.Driver")
+                            .jdbcUrl ("jdbc:h2:mem:dsprovider-test")
+                            .jdbcUser ("sa")
+                            .jdbcPassword ("")
+                            .poolingMinConnections (nConfiguredMin)
+                            .poolingMaxConnections (nConfiguredMax)
+                            .poolingMaxLifetime (aMaxLifetime)
+                            .build ();
   }
 
   private static void _assertPooling (final int nConfiguredMin,
